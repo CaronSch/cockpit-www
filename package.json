@@ -1,0 +1,21 @@
+{
+  "name": "cockpit-www",
+  "private": true,
+  "description": "Landing page for Cockpit, with a live demo of the workbench",
+  "type": "module",
+  "packageManager": "bun@1.4.4",
+  "scripts": {
+    "build": "bun scripts/build.js",
+    "dev": "bun scripts/build.js --serve",
+    "record": "bun scripts/record.js",
+    "cut": "bun scripts/cut.js",
+    "typecheck": "bun scripts/cockpit.js && tsc -p .",
+    "test": "bun test",
+    "prepare": "git config core.hooksPath .githooks"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "typescript": "7.0.2"
+  }
+}

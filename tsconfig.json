@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "target": "es2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "resolveJsonModule": true,
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "types": ["bun"],
+    "skipLibCheck": true,
+    "rootDirs": ["demo", ".cache/cockpit"]
+  },
+  "include": ["src", "demo", "scripts", "tests"],
+  "exclude": ["demo/project"]
+}

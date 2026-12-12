@@ -1,0 +1,5 @@
+[
+  { "text": "Buy milk", "done": false },
+  { "text": "Pay rent", "done": true },
+  { "text": "Book the dentist", "done": false }
+]
