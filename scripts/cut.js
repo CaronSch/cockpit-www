@@ -33,7 +33,6 @@ const KEPT = [
   'GET /api/events/',
   'GET /api/subagent',
   'GET /api/stats',
-  'POST /api/reply-suggestion',
 ];
 /** A page asks its first questions just before it opens its stream: they are that page load's too. */
 const LEAD_MS = 5000;

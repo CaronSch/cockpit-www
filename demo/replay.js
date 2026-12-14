@@ -17,23 +17,23 @@
  * }} Recording
  */
 
-/** How many times faster than the recording the playback runs: an agent's minutes of work, in well under one. */
-export const SPEED = 2.5;
-/** No pause of the recording counts for more than this: an agent's thinking and waiting are cut short. */
-export const LONGEST_PAUSE_MS = 1000;
+/** Shorten waits between bursts of events, not the time to read the result. */
+export const SPEED = 1.8;
+export const LONGEST_PAUSE_MS = 2000;
 /** How much sooner than recorded a request may come and still get the answer recorded for it. */
 const EARLY_MS = 400;
 
 /**
  * When each event is due, in milliseconds of playback: the recording's own timing, with every
- * pause cut to `LONGEST_PAUSE_MS`, played `SPEED` times faster.
- * @param {readonly { t: number }[]} events @returns {number[]}
+ * pause cut to `LONGEST_PAUSE_MS`, plus reading time after selected events. Even a whole reply
+ * delivered in one millisecond can then be watched in stages.
+ * @param {readonly { t: number }[]} events @param {Map<number, number>} holds @returns {number[]}
  */
-export function playbackTimes(events) {
+export function playbackTimes(events, holds = new Map()) {
   let due = 0;
   let before = 0;
-  return events.map(({ t }) => {
-    due += Math.min(t - before, LONGEST_PAUSE_MS) / SPEED;
+  return events.map(({ t }, index) => {
+    due += Math.min(t - before, LONGEST_PAUSE_MS) / SPEED + (holds.get(index - 1) ?? 0);
     before = t;
     return due;
   });
@@ -55,7 +55,9 @@ export function recordingTime(events, due, elapsed) {
   }
   if (last < 0) return elapsed * SPEED;
   const since = elapsed - due[last];
-  return events[last].t + (last === events.length - 1 ? since : since * SPEED);
+  // A hold may separate two events with the same timestamp. Never run past the next one.
+  if (last === events.length - 1) return events[last].t + since;
+  return Math.min(events[last].t + since * SPEED, events[last + 1].t);
 }
 
 /**

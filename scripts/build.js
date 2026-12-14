@@ -13,8 +13,8 @@ import { cockpit, cockpitRef, ROOT } from './cockpit.js';
 
 const DIST = join(ROOT, 'dist');
 const DEMO = join(DIST, 'demo');
-/** The path GitHub Pages serves the site under: the repository's name. */
-const BASE = '/cockpit-www/';
+/** Match the preview's path on GitHub Pages. */
+const BASE = '/cockpit-www/v2/';
 
 /**
  * `text` with `found` replaced; a build that cannot find it stops, as Cockpit's page has changed
@@ -23,7 +23,7 @@ const BASE = '/cockpit-www/';
  */
 function swap(text, found, replacement) {
   const swapped = text.replace(found, replacement);
-  if (swapped === text) throw new Error(`Cockpit's index.html no longer has ${found}: see what became of it, and update scripts/build.js`);
+  if (swapped === text) throw new Error(`Cockpit no longer has ${found}: see what became of it, and update scripts/build.js`);
   return swapped;
 }
 
@@ -40,24 +40,44 @@ for (const [served, file] of Object.entries(VENDOR_FILES)) await cp(join(checkou
 // Cockpit's daemon serves from the root of its own address; the site is under a path of
 // GitHub's, so what the page names from the root is named from the page instead.
 const FROM_ROOT = new RegExp(`(["'\`])/(?=(?:${[...STATIC_DIRS, 'vendor'].join('|')})/)`, 'g');
-let index = (await Bun.file(join(checkout, 'index.html')).text()).replace(FROM_ROOT, '$1./');
 for await (const path of new Bun.Glob(`{${STATIC_DIRS.join(',')}}/**/*.{js,css}`).scan({ cwd: DEMO })) {
   const file = Bun.file(join(DEMO, path));
   const text = await file.text();
-  const local = text.replace(FROM_ROOT, '$1./');
+  let local = text.replace(FROM_ROOT, '$1./');
+  // At the end of a pane, scrolling down should reach the connected phone.
+  if (path === 'styles/app.css') local = swap(local, /(\.deck\s*\{[^}]*?)overscroll-behavior: contain;/, '$1overscroll-behavior: contain auto;');
+  // The only session is already on the stream. Back in the phone must not leave the site.
+  if (path === 'src/phone.js') local = swap(local, 'useScopedDaemon();', "import { phoneHistory as history } from '../client.js';");
+  // Use Cockpit's own layout and scroll decisions, not guesses from keys, clicks or timers.
+  if (path === 'src/workspace/shown.js') {
+    local = "import { layoutChanged } from '../../client.js';\n" +
+      swap(local, 'if (tree === latest) return;', '$& layoutChanged(latest, tree);');
+  }
+  if (path === 'src/widgets/omp.js') {
+    local = "import { frameChart } from '../../client.js';\n" +
+      swap(local, 'if (!following || !ctx.shown) return;', `if (!ctx.shown) return;
+      if (frameChart(transcript)) {
+        locate();
+        return;
+      }
+      if (!following) return;`);
+  }
   if (local !== text) await Bun.write(file, local);
 }
 
-// The site's own copies of Cockpit's fonts, so the demo asks no third party for anything.
-index = swap(index, /\s*<link\b[^>]*fonts\.googleapis\.com\/css2[^>]*>/, '\n    <link rel="stylesheet" href="../styles/fonts.css" />');
-index = index.replace(/\s*<link\b[^>]*rel="preconnect"[^>]*>/g, '');
-// The stand-in takes the daemon's place before Cockpit's own code runs.
-index = swap(index, '<script type="module" src="src/main.js"></script>', '<script type="module" src="daemon.js"></script>\n    <script type="module" src="src/main.js"></script>');
-index = swap(index, '<title>Cockpit</title>', '<title>Cockpit: live demo</title>');
-if (/https?:\/\//.test(index.replace(/xmlns='http:[^']*'/g, ''))) throw new Error("Cockpit's index.html loads something from another site: serve it from here instead (scripts/build.js)");
-await Bun.write(join(DEMO, 'index.html'), index);
+for (const [page, entry] of [['index', 'main'], ['phone', 'phone']]) {
+  let html = (await Bun.file(join(checkout, `${page}.html`)).text()).replace(FROM_ROOT, '$1./');
+  html = swap(html, /\s*<link\b[^>]*fonts\.googleapis\.com\/css2[^>]*>/, '\n    <link rel="stylesheet" href="../styles/fonts.css" />');
+  html = html.replace(/\s*<link\b[^>]*rel="(?:preconnect|manifest)"[^>]*>/g, '');
+  // Install the in-memory client before the workbench or phone opens its connection.
+  html = swap(html, `<script type="module" src="src/${entry}.js"></script>`,
+    `<script type="module">await import('./client.js'); await import('./src/${entry}.js');</script>`);
+  html = swap(html, '<title>Cockpit</title>', '<title>Cockpit: interactive replay</title>');
+  if (/https?:\/\//.test(html.replace(/xmlns='http:[^']*'/g, ''))) throw new Error(`${page}.html loads something from another site: serve it from here instead (scripts/build.js)`);
+  await Bun.write(join(DEMO, `${page}.html`), html);
+}
 
-for (const file of ['daemon.js', 'replay.js', 'recording.json']) await cp(join(ROOT, 'demo', file), join(DEMO, file));
+for (const file of ['client.js', 'daemon.js', 'replay.js', 'recording.json']) await cp(join(ROOT, 'demo', file), join(DEMO, file));
 const { cockpit: recordedFrom } = await Bun.file(join(DEMO, 'recording.json')).json();
 if (recordedFrom !== (await cockpitRef())) {
   throw new Error(`demo/recording.json was recorded from Cockpit ${recordedFrom}, and cockpit.ref now names another commit: record it again (README: Recording the demo)`);
