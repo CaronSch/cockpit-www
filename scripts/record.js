@@ -44,16 +44,16 @@ export const ROOM = '/Users/Shared/home/you';
  */
 async function cleanRoom() {
   await rm(ROOM, { recursive: true, force: true });
-  const project = join(ROOM, 'code', 'todo');
+  const project = join(ROOM, 'code', 'search');
   await cp(join(ROOT, 'demo', 'project'), project, { recursive: true });
-  await $`git init -q && git add . && git -c user.name=You -c user.email=you@example.com commit -qm "A tiny todo list"`.cwd(project);
+  await $`git init -q && git add . && git -c user.name=You -c user.email=you@example.com commit -qm "Sample search benchmarks"`.cwd(project);
   await mkdir(join(ROOM, 'tmp'));
   const real = Bun.which('omp');
   if (!real) throw new Error('omp is not on PATH: Cockpit needs it (https://omp.sh)');
   // Its journals go in a folder for the project, as omp keeps them and Cockpit lists them.
   // `--only-mcp` loads the servers it names and no other: this names none there is.
   const omp = join(ROOM, 'omp');
-  await Bun.write(omp, `#!/bin/sh\nexec "${real}" --session-dir "${join(ROOM, 'sessions', 'todo')}" --no-context-files --no-skills --no-rules --no-extensions --only-mcp cockpit-demo-none "$@"\n`);
+  await Bun.write(omp, `#!/bin/sh\nexec "${real}" --session-dir "${join(ROOM, 'sessions', 'search')}" --no-context-files --no-skills --no-rules --no-extensions --only-mcp cockpit-demo-none "$@"\n`);
   await chmod(omp, 0o755);
   return { omp, project };
 }
@@ -133,11 +133,11 @@ if (import.meta.main) {
   const port = Number(values.port);
   const daemon = new URL(`http://127.0.0.1:${port + 1}`);
   const token = await startDaemon(port + 1);
-  // The scene's switches: decision reviews on, and no Setup window, which shows this machine's sign-ins.
+  // No Setup window (this machine's sign-ins) or extra decision reviews under the answers.
   const set = await fetch(new URL('/api/settings', daemon), {
     method: 'PUT',
     headers: { cookie: `ac_token=${token}`, origin: daemon.origin, 'content-type': 'application/json' },
-    body: JSON.stringify({ decisionReview: true, setupDone: true }),
+    body: JSON.stringify({ decisionReview: false, setupDone: true }),
   });
   if (!set.ok) throw new Error(`the daemon refused the scene's settings: ${set.status} ${await set.text()}`);
 

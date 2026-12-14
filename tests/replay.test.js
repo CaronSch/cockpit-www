@@ -22,6 +22,14 @@ test("the recording's clock keeps up with the playback and jumps over what a cut
   expect(at(due[3] + 3000)).toBe(60_205 + 3000);
 });
 
+test('reading time between simultaneous events does not advance the clock into a later reply', () => {
+  const burst = [{ t: 0 }, { t: 0 }, { t: 100 }];
+  const times = playbackTimes(burst, new Map([[0, 3000]]));
+  expect(times[1]).toBe(3000);
+  expect(recordingTime(burst, times, 2999)).toBe(0);
+  expect(recordingTime(burst, times, times[2])).toBe(100);
+});
+
 test('a request gets the answer the page had been given by then', () => {
   const answers = [{ t: 0, body: 'empty' }, { t: 60_150, body: 'one run' }];
   expect(answerAt(answers, 100).body).toBe('empty');

@@ -10,15 +10,15 @@
     />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0b0b0e" />
-    <link rel="canonical" href="https://caronsch.github.io/cockpit-www/" />
+    <link rel="canonical" href="https://caronsch.github.io/cockpit-www/v2/" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://caronsch.github.io/cockpit-www/" />
+    <meta property="og:url" content="https://caronsch.github.io/cockpit-www/v2/" />
     <meta property="og:title" content="Cockpit: mission control for your coding agents" />
     <meta
       property="og:description"
       content="Cockpit is a workbench in your browser for running many coding agents at once."
     />
-    <meta property="og:image" content="https://caronsch.github.io/cockpit-www/assets/poster.png" />
+    <meta property="og:image" content="https://caronsch.github.io/cockpit-www/v2/assets/poster.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link
       rel="icon"
@@ -41,264 +41,83 @@
           </svg>
           Cockpit
         </a>
-        <nav class="nav" aria-label="Site">
-          <a class="nav-page" href="#features">Features</a>
-          <a class="nav-page" href="#install">Install</a>
-          <a class="external" href="https://github.com/CaronSch/cockpit" target="_blank" rel="noopener">GitHub</a>
+        <nav aria-label="Site">
+          <a href="https://github.com/CaronSch/cockpit" target="_blank" rel="noopener">GitHub ↗</a>
+          <button class="install" popovertarget="commands">Install</button>
         </nav>
+        <div id="commands" popover>
+          <p>Install Cockpit, Bun and <a href="https://omp.sh">omp</a></p>
+          <div class="command">
+            <code>curl -fsSL https://raw.githubusercontent.com/CaronSch/cockpit/main/install.sh | sh</code>
+            <button class="copy" aria-live="polite">Copy</button>
+          </div>
+          <p>Start Cockpit and open the URL it prints</p>
+          <div class="command">
+            <code>cd ~/cockpit &amp;&amp; bun start</code>
+            <button class="copy" aria-live="polite">Copy</button>
+          </div>
+        </div>
       </div>
     </header>
 
     <main id="main">
       <section class="hero">
-        <p class="eyebrow">Open source. Runs on your machine.</p>
-        <h1>Mission control for your coding agents.</h1>
-        <p class="lead">
-          Cockpit is a workbench in your browser for running many coding agents at once. Every agent, file,
-          pull request and note is a window you place side by side, and you always know which one needs you.
-        </p>
-        <div class="cmd cmd-hero">
-          <span class="cmd-prompt" aria-hidden="true">$</span>
-          <code>curl -fsSL https://raw.githubusercontent.com/CaronSch/cockpit/main/install.sh | sh</code>
-          <button type="button" class="cmd-copy" aria-live="polite">Copy</button>
+        <h1>Mission control for <span>your coding agents.</span></h1>
+        <p>Run agents side by side in your browser. Pick up on your phone.</p>
+      </section>
+
+      <section class="showcase" aria-label="Interactive demo">
+        <div class="stage">
+          <div class="controls">
+            <button class="toggle" aria-label="Play" disabled>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path class="play" d="M5 3 17 10 5 17Z"/>
+                <path class="pause" d="M5 3h3v14H5zm7 0h3v14h-3z"/>
+              </svg>
+            </button>
+            <button class="restart" aria-label="Interactive replay from the start">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M3 9a7 7 0 1 1 1.5 5M3 3.5V9h5.5"/>
+              </svg>
+              Interactive replay
+            </button>
+            <span class="cue">Opening Cockpit…</span>
+            <button class="skip">Skip to playground</button>
+            <button class="expand" aria-label="Expand demo" aria-pressed="false">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path id="corners" d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/>
+              </svg>
+            </button>
+          </div>
+          <iframe class="desktop" title="Cockpit workbench — recorded session, interactive windows"></iframe>
         </div>
-        <p class="hero-note">
-          Cockpit runs <a href="https://omp.sh" target="_blank" rel="noopener">omp</a>, a coding agent for the
-          terminal. The script puts Cockpit in ~/cockpit and installs Bun and omp if they are missing.
-          <a class="external" href="https://github.com/CaronSch/cockpit" target="_blank" rel="noopener">View on GitHub</a>
-        </p>
-      </section>
-
-      <section class="demo" data-state="poster" aria-label="Live demo">
-        <div class="demo-frame">
-          <div class="demo-bar">
-            <span class="demo-title">Live demo</span>
-            <span class="demo-hint demo-hint-idle">Click to try it: drag, split and stack the windows</span>
-            <span class="demo-hint demo-hint-active">Click outside to leave</span>
-            <button type="button" class="demo-action demo-replay">Replay</button>
-            <a class="demo-action external" href="demo/" target="_blank" rel="noopener">Full screen</a>
-          </div>
-          <div class="demo-view">
-            <img
-              class="demo-poster"
-              src="assets/poster.webp"
-              alt="Cockpit with two agents side by side, one with a flowchart in its reply and one waiting for an answer, over a timeline and the list of conversations"
-              width="1600"
-              height="1000"
-              decoding="async"
-            />
-            <iframe data-src="demo/" title="Live demo of Cockpit" inert></iframe>
-            <button type="button" class="demo-cover" aria-label="Try the live demo"></button>
-          </div>
-        </div>
-        <p class="demo-caption demo-caption-live">
-          A recorded session replayed in Cockpit's real interface. Nothing runs here, and nothing can be sent.
-        </p>
-        <p class="demo-caption demo-caption-poster">
-          The live demo needs a wider screen. Here is what it looks like.
-        </p>
-      </section>
-
-      <section class="features" id="features" aria-label="Features">
-        <article class="feature">
-          <div class="feature-text">
-            <h2>Everything is a window.</h2>
-            <p>
-              Agents, terminals, files, notes and pull requests are all windows on a snapping grid. Put the
-              diff beside the agent that wrote it, stack what you are not watching, and switch whole layouts
-              like desktops.
-            </p>
-            <ul class="checks">
-              <li>Split, stack and resize on a magnetic grid</li>
-              <li>Workspaces keep their agents running while you look elsewhere</li>
-              <li>Layouts survive a restart</li>
-            </ul>
-          </div>
-          <figure class="shot">
-            <a href="assets/shots/windows.webp">
-              <img
-                src="assets/shots/windows.webp"
-                alt="An agent's conversation stacked with its scheduled runs, beside a file, the Timeline and the list of conversations"
-                width="1600"
-                height="1000"
-                loading="lazy"
-              />
-            </a>
-          </figure>
-        </article>
-
-        <article class="feature">
-          <div class="feature-text">
-            <h2>Know which agent needs you.</h2>
-            <p>
-              A window whose agent finished, or is waiting on your answer, gets a border until you look. The
-              Timeline shows what is unread, who is at work and what is scheduled.
-            </p>
-            <ul class="checks">
-              <li>Unread and waiting agents, at a glance</li>
-              <li>Desktop notifications when one finishes</li>
-              <li>One list of every conversation, searchable with <kbd>⌘K</kbd></li>
-            </ul>
-          </div>
-          <figure class="shot">
-            <a href="assets/shots/needs-you.webp">
-              <img
-                src="assets/shots/needs-you.webp"
-                alt="An agent waiting for the answer to its question, above the Timeline"
-                width="1600"
-                height="1000"
-                loading="lazy"
-              />
-            </a>
-          </figure>
-        </article>
-
-        <article class="feature">
-          <div class="feature-text">
-            <h2>Agents that check back.</h2>
-            <p>
-              An agent schedules its own follow-ups instead of asking you to ping it: CI still running, a
-              deploy rolling out, a daily report. Its own checks run quietly, folded into one line. What you
-              asked for shows in full.
-            </p>
-            <ul class="checks">
-              <li>Scheduled and repeating prompts</li>
-              <li>Quiet checks stay out of your way</li>
-              <li>Every run kept, with its answer</li>
-            </ul>
-          </div>
-          <figure class="shot">
-            <a href="assets/shots/check-back.webp">
-              <img
-                src="assets/shots/check-back.webp"
-                alt="An agent that scheduled a daily summary, beside the answer of a quiet check another one ran"
-                width="1600"
-                height="1000"
-                loading="lazy"
-              />
-            </a>
-          </figure>
-        </article>
-
-        <article class="feature">
-          <div class="feature-text">
-            <h2>See what it decided without you.</h2>
-            <p>
-              Switch it on in Config, and under each reply Cockpit lists the decisions the agent took without
-              asking: the default it picked, the scope it cut, the thing it changed that you did not mention.
-            </p>
-            <ul class="checks">
-              <li>A short list under every reply</li>
-              <li>Catches silent scope changes</li>
-              <li>One switch in Config</li>
-            </ul>
-          </div>
-          <figure class="shot">
-            <a href="assets/shots/decisions.webp">
-              <img
-                src="assets/shots/decisions.webp"
-                alt="A numbered list under an agent's reply of the decisions it took without asking"
-                width="1600"
-                height="1000"
-                loading="lazy"
-              />
-            </a>
-          </figure>
-        </article>
-
-        <article class="feature">
-          <div class="feature-text">
-            <h2>Rendered, not scraped.</h2>
-            <p>
-              Cockpit draws the agent's event stream rather than a terminal: tables, math, diagrams and
-              charts, with tool calls, approvals and questions as proper forms.
-            </p>
-            <ul class="checks">
-              <li>Mermaid diagrams and Vega-Lite charts in replies</li>
-              <li>Steer, stop, rewind or fork a conversation</li>
-              <li>Subagents, shells and plans open as windows of their own</li>
-            </ul>
-          </div>
-          <figure class="shot">
-            <a href="assets/shots/rendered.webp">
-              <img
-                src="assets/shots/rendered.webp"
-                alt="An agent's reply with a table and a flowchart drawn in place"
-                width="1600"
-                height="1000"
-                loading="lazy"
-              />
-            </a>
-          </figure>
-        </article>
-      </section>
-
-      <section class="rest" aria-labelledby="rest-heading">
-        <h2 id="rest-heading">And the rest.</h2>
-        <div class="cards">
-          <article class="card">
-            <h3>Pull requests beside their agent</h3>
-            <p>Read the diff, comment on lines, and send your review to the agent working on it.</p>
-          </article>
-          <article class="card">
-            <h3>Your phone</h3>
-            <p>Read and answer your agents from an Android phone over Tailscale.</p>
-          </article>
-          <article class="card">
-            <h3>Local and open</h3>
-            <p>
-              A daemon on your machine runs the agents and answers only your own browser, and your phone if
-              you turn that on. Nothing is hosted. MIT licensed.
-            </p>
-          </article>
+        <a class="link" href="#phone" aria-label="See this session on a phone">
+          <svg viewBox="0 0 320 132" aria-hidden="true">
+            <defs>
+              <path id="signal" d="M40 0v12q0 12 12 12h54c33 0 23 39 54 39v69M280 0v12q0 12-12 12h-54c-33 0-23 39-54 39"/>
+            </defs>
+            <use href="#signal" class="wire"/>
+            <use href="#signal" class="pulse"/>
+            <path class="core" d="M160 0v132"/>
+          </svg>
+        </a>
+        <div class="device" id="phone">
+          <iframe class="phone" title="Cockpit phone — the same conversation"></iframe>
         </div>
       </section>
-
-      <section class="install" id="install" aria-labelledby="install-heading">
-        <h2 id="install-heading">Up in three steps.</h2>
-        <ol class="steps">
-          <li class="step">
-            <h3>Install</h3>
-            <div class="cmd">
-              <span class="cmd-prompt" aria-hidden="true">$</span>
-              <code>curl -fsSL https://raw.githubusercontent.com/CaronSch/cockpit/main/install.sh | sh</code>
-              <button type="button" class="cmd-copy" aria-live="polite">Copy</button>
-            </div>
-          </li>
-          <li class="step">
-            <h3>Start it</h3>
-            <div class="cmd">
-              <span class="cmd-prompt" aria-hidden="true">$</span>
-              <code>cd ~/cockpit &amp;&amp; bun start</code>
-              <button type="button" class="cmd-copy" aria-live="polite">Copy</button>
-            </div>
-          </li>
-          <li class="step">
-            <h3>Open the address it prints</h3>
-            <p>Setup checks the rest: a model provider to sign in to, and the choices worth making first.</p>
-          </li>
-        </ol>
+      <section class="screens" aria-label="Cockpit screenshots">
+        <div class="switcher" role="group" aria-label="View">
+          <button aria-pressed="true" data-shot="phone">Phone</button>
+          <button aria-pressed="false" data-shot="desktop">Desktop</button>
+        </div>
+        <a class="enlarge" target="_blank" rel="noopener">
+          <picture>
+            <source media="(width < 1024px)" srcset="assets/phone.webp" />
+            <img alt="The agent’s load test chart and follow-up in Cockpit on a phone" />
+          </picture>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#corners"/></svg>
+        </a>
       </section>
     </main>
-
-    <footer class="footer">
-      <div class="footer-inner">
-        <div class="footer-brand">
-          <a class="logo" href="./" aria-label="Cockpit, home">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="3" y="3" width="10" height="10" rx="2" />
-            </svg>
-            Cockpit
-          </a>
-          <span>MIT licensed</span>
-        </div>
-        <nav class="footer-links" aria-label="Footer">
-          <a class="external" href="https://github.com/CaronSch/cockpit" target="_blank" rel="noopener">GitHub</a>
-          <a class="external" href="https://github.com/CaronSch/cockpit#readme" target="_blank" rel="noopener">README</a>
-          <a class="external" href="https://omp.sh" target="_blank" rel="noopener">omp</a>
-        </nav>
-        <p class="footer-note">This page makes no third-party requests and sets no cookies.</p>
-      </div>
-    </footer>
   </body>
 </html>

@@ -1,20 +1,14 @@
 /**
- * The demo's stand-in for Cockpit's daemon, loaded ahead of Cockpit's own page code: it answers
- * the page's requests from the recording, plays the recorded event stream back as it came, and
- * sets the page's clock to the recording's, so every time reads as it did then. What a visitor
+ * One in-memory daemon shared by Cockpit's desktop and phone pages. Both receive the very same
+ * events on the same clock, including changes made in the other frame. What a visitor
  * changes that a window alone can show (the layout and workspaces, what they have read) is kept
  * for as long as the page is open, by the daemon's own rules, and nothing longer: every load
  * starts from the recording, and nothing is left in the visitor's browser. Anything else that
  * needs a real daemon (a prompt, a terminal, a sign-in) is answered "not in this demo".
- *
- * Cockpit's page reaches its daemon through `fetch` and `EventSource` (src/daemon/client.js),
- * so standing in for those two is all it takes: Cockpit's own code runs unchanged. The one
- * thing it asks for another way is an image an agent's reply shows from disk (an `<img>` of
- * `/api/file`), which a scene must therefore not have.
  */
 import recording from './recording.json' with { type: 'json' };
 import { answerAt, playbackTimes, recordingTime } from './replay.js';
-import { applyDrop, findLeaf } from './src/layout/grid-model.js';
+import { applyDrop, branch, findLeaf } from './src/layout/grid-model.js';
 import { newWorkspaceId, nextWorkspaceName, workspaceName } from './src/workspace/model.js';
 
 /** @import { Recording } from './replay.js' */
@@ -22,45 +16,40 @@ import { newWorkspaceId, nextWorkspaceName, workspaceName } from './src/workspac
 /** @import { Workspace } from './daemon/wire.js' */
 
 const { startedAt, events, answers } = /** @type {Recording} */ (/** @type {unknown} */ (recording));
-const due = playbackTimes(events);
+const hello = events[0].event;
+const [agent, runs] = /** @type {Leaf[]} */ (hello.workspaces[0].tree.children);
+
+// Edit points in this recording, located by the action, not by a wall clock. The table and
+// chart arrive in the same burst, so give the visitor time to read one before drawing the other.
+const prompt = events.findIndex(({ event }) => event.frame?.message?.role === 'user' && event.frame.type === 'message_end');
+const scheduled = events.findIndex(({ event }) => event.kind === 'schedule');
+const table = events.findIndex(({ event }) => event.frame?.assistantMessageEvent?.delta?.includes('```vega'));
+// The final table cell and the start of the code fence share a token batch. Move the
+// fence to the next batch so the reading pause doesn't leave half a tag on screen.
+const lastCell = events[table].event.frame.assistantMessageEvent;
+const firstLine = events[table + 1].event.frame.assistantMessageEvent;
+const fence = lastCell.delta.indexOf('```');
+firstLine.delta = lastCell.delta.slice(fence) + firstLine.delta;
+lastCell.delta = lastCell.delta.slice(0, fence);
+const chart = events.findIndex(({ event }) => event.frame?.type === 'agent_end');
+const check = events.findIndex(({ event }, i) => i > chart && event.kind === 'schedule');
+const due = playbackTimes(events, new Map([[prompt, 1500], [scheduled, 2500], [table, 3600], [chart, 5000], [check, 1800]]));
 const NOT_HERE = 'Not in this demo: nothing runs here. Install Cockpit to do it for real.';
 
-/** When the page opened its stream, on the page's own clock: the playback's start. @type {number | null} */
+let position = due[prompt];
+/** @type {number | null} */
 let playingSince = null;
-/** The time in the recording now, in ms after its start: it stands still until the playback starts. */
-const recorded = () => (playingSince === null ? 0 : recordingTime(events, due, performance.now() - playingSince));
+let timer = 0;
+let guided = true;
+let cue = 'The agent reads the load test';
+const elapsed = () => playingSince === null ? position : position + performance.now() - playingSince;
+const recorded = () => recordingTime(events, due, elapsed());
 
 // The page's clock is the recording's: "2 minutes ago" and "tomorrow at 9" stay true whenever
 // the demo is watched.
 const now = () => startedAt + recorded();
-globalThis.Date = new Proxy(Date, {
-  construct: (target, args, newTarget) => Reflect.construct(target, args.length > 0 ? args : [now()], newTarget),
-  get: (target, key) => (key === 'now' ? now : Reflect.get(target, key)),
-});
-
-// What Cockpit keeps per browser (the workspace shown last, Config's choices) lasts as long as
-// the page, so the next load starts on the scene again. Cockpit reads and writes it through
-// these three alone (src/ui/prefs.js, src/workspace/shown.js).
-/** @type {Map<string, string>} */
-const kept = new Map();
-Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (/** @type {string} */ key) => kept.get(key) ?? null,
-    setItem: (/** @type {string} */ key, /** @type {string} */ value) => void kept.set(key, String(value)),
-    removeItem: (/** @type {string} */ key) => void kept.delete(key),
-  },
-});
-// Cockpit keeps the diagrams it drew in a database, and draws them again without one
-// (src/omp/visuals.js).
-Object.defineProperty(globalThis, 'indexedDB', { value: undefined });
-// Nothing typed here can be saved, so leaving never asks: this listener is the first, and
-// stops the one a file window with unsaved edits would answer with.
-addEventListener('beforeunload', (event) => event.stopImmediatePropagation());
-
-/** The stream's first event: the daemon's state as the page loaded, which requests made before it draw on too. */
-const hello = events[0].event;
 /** The workspaces as they stand, the visitor's changes included. @type {Workspace[]} */
-let workspaces = hello.workspaces;
+let workspaces = [{ ...hello.workspaces[0], tree: agent }];
 /** The unread conversations as the recording last had them, by omp's id: since when. @type {Record<string, number>} */
 let unread = hello.unread;
 /** When the visitor read, or marked unread, a conversation: later than the recording's mark, it wins. @type {Record<string, { at: number, unread: boolean }>} */
@@ -79,44 +68,99 @@ function unreadNow() {
   return all;
 }
 
-/** The page's event stream, once it has opened it. @type {Stream | null} */
-let stream = null;
+/** @typedef {(data: string) => void} Listener */
+/** @type {Set<Listener>} */
+const listeners = new Set();
+/** @param {any} event */
+function send(event) {
+  const data = JSON.stringify(event);
+  for (const listener of listeners) listener(data);
+}
 
-/** Sends the page an event. @param {any} event */
-const send = (event) => stream?.onmessage?.(new MessageEvent('message', { data: JSON.stringify(event) }));
+/** Add a pane, then give the plot more room. Never rearrange a visitor's own layout. */
+function arrange() {
+  if (document.querySelector('.is-dragging, .is-resizing')) guided = false;
+  if (!guided) return;
+  const current = workspaces[0];
+  const file = /** @type {Leaf} */ ({
+    kind: 'leaf', id: 'w_loadtest', widget: 'file', params: { path: `${agent.params?.cwd}/load.csv` },
+  });
+  const side = next === events.length ? branch('col', [runs, file], [0.62, 0.38]) : runs;
+  const tree = branch('row', [findLeaf(current.tree, agent.id) ?? agent, side], next > table ? [0.66, 0.34] : [0.56, 0.44]);
+  keep([{ ...current, rev: current.rev + 1, tree }]);
+}
 
-/** The next recorded event to play. */
 let next = 0;
+function update() {
+  frameElement?.dispatchEvent(new CustomEvent('playback', { detail: { cue, playing: playingSince !== null, ended: next === events.length } }));
+}
 
-/** Plays every recorded event that is due, and comes back for the next. */
-function play() {
-  playingSince ??= performance.now();
-  const elapsed = performance.now() - playingSince;
-  for (; next < events.length && due[next] <= elapsed; next++) {
+/** Deliver all events now due in order. Skipping to the end needs just the last layout. */
+function tick() {
+  const at = elapsed();
+  const before = next;
+  for (; next < events.length && due[next] <= at; next++) {
     const { event } = events[next];
     if (event.kind === 'schedule') schedule = event;
     if (event.kind === 'unread') unread = event.unread;
     if (event.kind === 'hello') send({ ...event, workspaces, unread: unreadNow() });
     else send(event.kind === 'unread' ? { ...event, unread: unreadNow() } : event);
   }
-  if (next < events.length) setTimeout(play, due[next] - elapsed);
+  const ended = next === events.length;
+  const previousCue = cue;
+  if (ended) {
+    position = due[next - 1];
+    playingSince = null;
+    cue = 'Drag a title bar to move a window, or a divider to resize';
+  } else if (next > check) cue = 'The agent checks back on its own';
+  else if (next > chart) cue = 'The chart compares both indexes under load';
+  else if (next > table) cue = 'The agent builds a comparison table';
+  else if (next > scheduled) cue = 'The agent schedules its own follow-up';
+  if (ended || (before <= scheduled && next > scheduled) || (before <= table && next > table)) arrange();
+  if (cue !== previousCue || !before) update();
+  if (playingSince !== null) timer = window.setTimeout(tick, due[next] - at);
 }
 
-/**
- * The page's event stream: as much of `EventSource` as Cockpit's client uses of the one stream
- * it opens. It never fails, so what the client's error handler reads of one is not here.
- */
-class Stream {
-  /** @type {((message: MessageEvent) => void) | null} */
-  onmessage = null;
-
-  constructor() {
-    stream = this;
-    // The page sets `onmessage` after this returns: the first event waits for it.
-    setTimeout(play);
-  }
+function pause() {
+  position = elapsed();
+  playingSince = null;
+  clearTimeout(timer);
+  update();
 }
-globalThis.EventSource = /** @type {typeof EventSource} */ (/** @type {unknown} */ (Stream));
+
+export const demo = {
+  now, answer, agent,
+  get chartReady() { return guided && next > chart; },
+  takeOver() { guided = false; },
+  /** @param {Listener} listener */
+  connect(listener) {
+    // A phone that opens later catches up on the conversation, not another playback.
+    if (next) {
+      listener(JSON.stringify({ ...hello, workspaces, unread: unreadNow() }));
+      for (let i = 1; i < next; i++) {
+        const { event } = events[i];
+        if (event.kind !== 'unread' && event.kind !== 'schedule') listener(JSON.stringify(event));
+      }
+      listener(JSON.stringify(schedule));
+    }
+    listeners.add(listener);
+    if (!next) tick();
+    return () => listeners.delete(listener);
+  },
+  pause,
+  play() {
+    if (playingSince !== null || next === events.length) return;
+    playingSince = performance.now();
+    update();
+    tick();
+  },
+  finish() {
+    clearTimeout(timer);
+    position = due[events.length - 1];
+    playingSince = null;
+    tick();
+  },
+};
 
 /** @param {unknown} body @param {number} [status] */
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -141,6 +185,7 @@ function keep(next) {
 function changeWorkspaces(method, id, verb, body) {
   if (!id) {
     if (method !== 'POST') return null;
+    guided = false;
     const made = { id: newWorkspaceId(), name: workspaceName(body?.name) ?? nextWorkspaceName(workspaces.map((w) => w.name)), rev: 0, tree: null };
     keep([...workspaces, made]);
     return json(made, 201);
@@ -218,12 +263,3 @@ function answer(method, url, body) {
   }
   return json(said);
 }
-
-const realFetch = globalThis.fetch.bind(globalThis);
-globalThis.fetch = /** @type {typeof fetch} */ (
-  async (input, init) => {
-    const url = new URL(input instanceof Request ? input.url : String(input), location.href);
-    if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) return realFetch(input, init);
-    return answer(init?.method ?? 'GET', url, typeof init?.body === 'string' ? JSON.parse(init.body) : null);
-  }
-);
