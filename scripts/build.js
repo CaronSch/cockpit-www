@@ -13,8 +13,8 @@ import { cockpit, cockpitRef, ROOT } from './cockpit.js';
 
 const DIST = join(ROOT, 'dist');
 const DEMO = join(DIST, 'demo');
-/** Match the preview's path on GitHub Pages. */
-const BASE = '/cockpit-www/v2/';
+/** Match the homepage's path on GitHub Pages. */
+const BASE = '/cockpit-www/';
 
 /**
  * `text` with `found` replaced; a build that cannot find it stops, as Cockpit's page has changed
@@ -28,7 +28,7 @@ function swap(text, found, replacement) {
 }
 
 await rm(DIST, { recursive: true, force: true });
-for (const part of ['index.html', 'styles', 'src', 'assets']) await cp(join(ROOT, part), join(DIST, part), { recursive: true });
+for (const part of ['index.html', 'styles', 'src', 'assets', 'v2']) await cp(join(ROOT, part), join(DIST, part), { recursive: true });
 
 const checkout = await cockpit();
 // What Cockpit's daemon serves its page: its own folders, and the packages the page loads, each

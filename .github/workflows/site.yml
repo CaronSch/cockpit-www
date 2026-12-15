@@ -36,24 +36,25 @@ jobs:
       - name: Build
         run: bun run build
 
-      # Pages replaces the whole site. Keep the original homepage and its demo at the root
-      # while the new one is available separately at /cockpit-www/v2/.
+      # Pages replaces the whole site. Include the original page and its own demo at /v1/.
       - uses: actions/checkout@v7
         with:
           ref: 9950daac7ff6f5d5cca66fcc87af2dfc237c857d
-          path: homepage
+          path: v1-source
 
-      - name: Build the original homepage and add the preview
-        working-directory: homepage
+      - name: Archive the original homepage
+        working-directory: v1-source
         run: |
           bun install --frozen-lockfile --ignore-scripts
           bun run build
-          mv ../dist dist/v2
+          # Only the canonical and social preview URLs are absolute.
+          sed 's|https://caronsch\.github\.io/cockpit-www/|&v1/|g' index.html > dist/index.html
+          mv dist ../dist/v1
 
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name == 'push'
         with:
-          path: homepage/dist
+          path: dist
 
   # What main builds is the site: https://caronsch.github.io/cockpit-www/
   deploy:

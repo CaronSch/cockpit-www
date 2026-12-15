@@ -1,7 +1,7 @@
 # cockpit-www
 
 The landing page for [Cockpit](https://github.com/CaronSch/cockpit), with a live demo of the
-workbench in it: <https://caronsch.github.io/cockpit-www/v2/>
+workbench in it: <https://caronsch.github.io/cockpit-www/>
 
 ## How it is made
 
@@ -16,21 +16,21 @@ workbench in it: <https://caronsch.github.io/cockpit-www/v2/>
   the agent works, until the visitor takes over. Drag, split, stack and switch workspaces as in
   Cockpit; anything that needs a real daemon answers "not in this demo".
 - **Hosting** is GitHub Pages, free for a public repository. `.github/workflows/site.yml`
-  checks and builds every pull request, and deploys every push to `main`. The new page lives at
-  `/cockpit-www/v2/`. The workflow builds the [original homepage](https://caronsch.github.io/cockpit-www/)
-  from a pinned commit so its page and demo stay unchanged.
+  checks and builds every pull request, and deploys every push to `main`. It builds the
+  [original homepage and demo](https://caronsch.github.io/cockpit-www/v1/) from a pinned
+  commit. The old `/cockpit-www/v2/` preview link redirects to the homepage.
 
 ## Working on it
 
 ```bash
 bun install
-bun run dev         # builds dist/ and serves it at http://localhost:4780/cockpit-www/v2/
+bun run dev         # builds dist/ and serves it at http://localhost:4780/cockpit-www/
 bun run typecheck   # tsc over JSDoc types
 bun run test        # the playback arithmetic, and the recording's privacy check
 ```
 
-`bun run dev` serves under `/cockpit-www/v2/`, as GitHub Pages does, so a link that only works from
-the root of an address fails here too. Every address in the page is relative.
+`bun run dev` serves under `/cockpit-www/`, as GitHub Pages does, so a link that only works from
+the root of an address fails here too. Only the Pages workflow adds the `/v1/` archive.
 
 ## Recording the demo
 
