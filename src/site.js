@@ -1,7 +1,7 @@
 /** The interactive replay and its companion phone. Smaller screens only load a screenshot. */
 /** @import { Demo, DemoFrame } from '../demo/client.js' */
 
-for (const button of document.querySelectorAll('.copy')) {
+for (const button of document.querySelectorAll('.cmd-copy')) {
   button.addEventListener('click', async () => {
     const command = /** @type {HTMLElement} */ (button.previousElementSibling);
     try {
@@ -42,12 +42,40 @@ const expand = /** @type {HTMLButtonElement} */ (stage.querySelector('.expand'))
 const cue = /** @type {HTMLElement} */ (stage.querySelector('.cue'));
 /** @type {Demo | null} */
 let demo = null;
-let running = !reduced.matches;
+// Start with most of a screen in view, then keep playing across the connection,
+// where only part of each screen is visible. Explicit Play needs just the controls.
+const visibleAt = 0.01;
+const pauseBelow = 0.2;
+const autoplayAt = 0.65;
+let autoplay = false;
+let manual = reduced.matches ? false : null;
+let stageView = 0;
+let phoneView = 0;
+
+function playing() {
+  return Math.max(stageView, phoneView) >= visibleAt && (manual ?? autoplay);
+}
 
 function sync() {
-  if (small.matches || document.hidden || !running) demo?.pause();
+  if (document.hidden || !playing()) demo?.pause();
   else demo?.play();
 }
+
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (entry.target === stage) stageView = entry.intersectionRatio;
+    else phoneView = entry.intersectionRatio;
+  }
+  const view = Math.max(stageView, phoneView);
+  if (view >= autoplayAt) autoplay = true;
+  else if (view < pauseBelow) autoplay = false;
+  sync();
+}, {
+  threshold: [visibleAt, pauseBelow, autoplayAt],
+  rootMargin: `-${getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim()} 0px 0px`,
+});
+observer.observe(stage);
+observer.observe(phone);
 
 /** Replace the frames' locations rather than adding steps to the Back button. */
 function start() {
@@ -72,11 +100,11 @@ desktop.addEventListener('playback', (event) => {
   toggle.hidden = skip.hidden = status.ended;
 });
 restart.addEventListener('click', () => {
-  running = true;
+  manual = true;
   start();
 });
 toggle.addEventListener('click', () => {
-  running = !running;
+  manual = !playing();
   sync();
 });
 skip.addEventListener('click', () => demo?.finish());
@@ -92,7 +120,7 @@ document.addEventListener('fullscreenchange', () => {
 });
 reduced.addEventListener('change', () => {
   if (reduced.matches) {
-    running = false;
+    manual = false;
     sync();
   }
 });
