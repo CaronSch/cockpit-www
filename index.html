@@ -41,32 +41,35 @@
           </svg>
           Cockpit
         </a>
-        <nav aria-label="Site">
-          <a href="https://github.com/CaronSch/cockpit" target="_blank" rel="noopener">GitHub ↗</a>
-          <button class="install" popovertarget="commands">Install</button>
+        <nav class="nav" aria-label="Site">
+          <a href="#features">Features</a>
+          <a href="#install">Install</a>
+          <a class="external" href="https://github.com/CaronSch/cockpit" target="_blank" rel="noopener">GitHub</a>
         </nav>
-        <div id="commands" popover>
-          <p>Install Cockpit, Bun and <a href="https://omp.sh">omp</a></p>
-          <div class="command">
-            <code>curl -fsSL https://raw.githubusercontent.com/CaronSch/cockpit/main/install.sh | sh</code>
-            <button class="copy" aria-live="polite">Copy</button>
-          </div>
-          <p>Start Cockpit and open the URL it prints</p>
-          <div class="command">
-            <code>cd ~/cockpit &amp;&amp; bun start</code>
-            <button class="copy" aria-live="polite">Copy</button>
-          </div>
-        </div>
       </div>
     </header>
 
     <main id="main">
       <section class="hero">
-        <h1>Mission control for <span>your coding agents.</span></h1>
-        <p>Run agents side by side in your browser. Pick up on your phone.</p>
+        <p class="eyebrow">Open source. Runs on your machine.</p>
+        <h1>Mission control for your coding agents.</h1>
+        <p class="lead">
+          Cockpit is a workbench in your browser for running many coding agents at once. Every agent, file,
+          pull request and note is a window you place side by side, and you always know which one needs you.
+        </p>
+        <div class="cmd cmd-hero">
+          <span class="cmd-prompt" aria-hidden="true">$</span>
+          <code>curl -fsSL https://raw.githubusercontent.com/CaronSch/cockpit/main/install.sh | sh</code>
+          <button type="button" class="cmd-copy" aria-live="polite">Copy</button>
+        </div>
+        <p class="hero-note">
+          Cockpit runs <a href="https://omp.sh" target="_blank" rel="noopener">omp</a>, a coding agent for the
+          terminal. The script puts Cockpit in ~/cockpit and installs Bun and omp if they are missing.
+          <a class="external" href="https://github.com/CaronSch/cockpit" target="_blank" rel="noopener">View on GitHub</a>
+        </p>
       </section>
 
-      <section class="showcase" aria-label="Interactive demo">
+      <section class="showcase" id="features" aria-label="Cockpit demo">
         <div class="stage">
           <div class="controls">
             <button class="toggle" aria-label="Play" disabled>
@@ -104,20 +107,66 @@
         <div class="device" id="phone">
           <iframe class="phone" title="Cockpit phone — the same conversation"></iframe>
         </div>
-      </section>
-      <section class="screens" aria-label="Cockpit screenshots">
-        <div class="switcher" role="group" aria-label="View">
-          <button aria-pressed="true" data-shot="phone">Phone</button>
-          <button aria-pressed="false" data-shot="desktop">Desktop</button>
+        <div class="screens">
+          <div class="switcher" role="group" aria-label="View">
+            <button aria-pressed="true" data-shot="phone">Phone</button>
+            <button aria-pressed="false" data-shot="desktop">Desktop</button>
+          </div>
+          <a class="enlarge" target="_blank" rel="noopener">
+            <picture>
+              <source media="(width < 1024px)" srcset="assets/phone.webp" />
+              <img alt="The agent’s load test chart and follow-up in Cockpit on a phone" />
+            </picture>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#corners"/></svg>
+          </a>
         </div>
-        <a class="enlarge" target="_blank" rel="noopener">
-          <picture>
-            <source media="(width < 1024px)" srcset="assets/phone.webp" />
-            <img alt="The agent’s load test chart and follow-up in Cockpit on a phone" />
-          </picture>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#corners"/></svg>
-        </a>
+      </section>
+
+      <section class="install" id="install" aria-labelledby="install-heading">
+        <h2 id="install-heading">Up in three steps.</h2>
+        <ol class="steps">
+          <li class="step">
+            <h3>Install</h3>
+            <div class="cmd">
+              <span class="cmd-prompt" aria-hidden="true">$</span>
+              <code>curl -fsSL https://raw.githubusercontent.com/CaronSch/cockpit/main/install.sh | sh</code>
+              <button type="button" class="cmd-copy" aria-live="polite">Copy</button>
+            </div>
+          </li>
+          <li class="step">
+            <h3>Start it</h3>
+            <div class="cmd">
+              <span class="cmd-prompt" aria-hidden="true">$</span>
+              <code>cd ~/cockpit &amp;&amp; bun start</code>
+              <button type="button" class="cmd-copy" aria-live="polite">Copy</button>
+            </div>
+          </li>
+          <li class="step">
+            <h3>Open the address it prints</h3>
+            <p>Setup checks the rest: a model provider to sign in to, and the choices worth making first.</p>
+          </li>
+        </ol>
       </section>
     </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <a class="logo" href="./" aria-label="Cockpit, home">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="3" y="3" width="10" height="10" rx="2" />
+            </svg>
+            Cockpit
+          </a>
+          <span>MIT licensed</span>
+        </div>
+        <nav class="footer-links" aria-label="Footer">
+          <a class="external" href="https://github.com/CaronSch/cockpit" target="_blank" rel="noopener">GitHub</a>
+          <a class="external" href="https://github.com/CaronSch/cockpit#readme" target="_blank" rel="noopener">README</a>
+          <a class="external" href="https://omp.sh" target="_blank" rel="noopener">omp</a>
+        </nav>
+        <p class="footer-note">This page makes no third-party requests and sets no cookies.</p>
+      </div>
+    </footer>
   </body>
 </html>
