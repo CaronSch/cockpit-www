@@ -55,7 +55,9 @@ let pinned;
 /** @param {HTMLElement} pane */
 export function frameChart(pane) {
   if (phone || !demo.chartReady || (pinned !== undefined && pane.scrollTop !== pinned)) return false;
-  const plot = pane.querySelector('.md-visual.is-zoomable')?.parentElement;
+  // A chart's box gets its shadow root once it is drawn, and only then has its height.
+  const box = pane.querySelector('.md-visual');
+  const plot = box?.shadowRoot ? box.parentElement : null;
   if (!plot || !pane.clientHeight) return false;
   const card = plot.getBoundingClientRect();
   const table = pane.querySelector('.md-table')?.getBoundingClientRect();

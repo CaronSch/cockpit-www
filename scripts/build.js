@@ -46,21 +46,22 @@ for await (const path of new Bun.Glob(`{${STATIC_DIRS.join(',')}}/**/*.{js,css}`
   let local = text.replace(FROM_ROOT, '$1./');
   // At the end of a pane, scrolling down should reach the connected phone.
   if (path === 'styles/app.css') local = swap(local, /(\.deck\s*\{[^}]*?)overscroll-behavior: contain;/, '$1overscroll-behavior: contain auto;');
-  // The only session is already on the stream. Back in the phone must not leave the site.
-  if (path === 'src/phone.js') local = swap(local, 'useScopedDaemon();', "import { phoneHistory as history } from '../client.js';");
+  // The only session is already on the stream, with no passkey to unlock it. Back in the phone
+  // must not leave the site.
+  if (path === 'src/phone.js') local = swap(local, /useScopedDaemon\(await unlockPhone\(.*\);/, "import { phoneHistory as history } from '../client.js';");
   // Use Cockpit's own layout and scroll decisions, not guesses from keys, clicks or timers.
   if (path === 'src/workspace/shown.js') {
     local = "import { layoutChanged } from '../../client.js';\n" +
       swap(local, 'if (tree === latest) return;', '$& layoutChanged(latest, tree);');
   }
-  if (path === 'src/widgets/omp.js') {
+  if (path === 'src/omp/follow.js') {
     local = "import { frameChart } from '../../client.js';\n" +
       swap(local, 'if (!following || !ctx.shown) return;', `if (!ctx.shown) return;
-      if (frameChart(transcript)) {
-        locate();
-        return;
-      }
-      if (!following) return;`);
+    if (frameChart(transcript)) {
+      locate();
+      return;
+    }
+    if (!following) return;`);
   }
   if (local !== text) await Bun.write(file, local);
 }

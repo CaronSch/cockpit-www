@@ -55,13 +55,16 @@ before it is merged.
 4. Once Scheduled runs shows the upcoming check, put
    `{"requests":10000,"p95_ms":72,"errors":0}` in the room's `code/search/canary.json`.
    The search project and results are fixtures; the agent and its scheduled check are real.
-5. Wait for the result in both windows. Reload once more. Open the conversation's Runs chip,
-   Stats and each of `load.csv`, `canary.json` and `README.md` in a File window. This records
-   the answers without changing the scene.
+5. Wait for the result in both windows. Reload once more. Open Stats and each of `load.csv`,
+   `canary.json` and `README.md` in a File window. The conversation's scheduled-runs chip is
+   gone once its run is seen, so ask the recorder for what it would open:
+   `/api/schedule/runs?sessionFile=…`, the journal's path encoded as `URLSearchParams` does
+   (`%2F`), with the `ac_token` cookie and the recorder's `Origin`. This records the answers
+   without changing the scene.
 6. Ctrl+C the recorder, then `bun run cut` (it takes the page load before the last as the
    scene) and `bun run dev`. Check the reading pauses in `demo/daemon.js` against the new
-   reply. Capture both frames for `assets/phone.webp` and `assets/poster.webp`, plus
-   `assets/poster.png` for link previews.
+   reply. Capture the demo's end at 2×: `demo/` at 1318 by 751 for `assets/poster.webp` and
+   `assets/poster.png` (link previews), `demo/phone.html` at 484 by 860 for `assets/phone.webp`.
 
 ## Moving to a newer Cockpit
 

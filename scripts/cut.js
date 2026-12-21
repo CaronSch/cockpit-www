@@ -51,6 +51,16 @@ const USER = new RegExp(`\\b${user.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 
 const roomed = (text) => text.replaceAll(ROOM, HOME).replaceAll(encodeURIComponent(ROOM), encodeURIComponent(HOME));
 /** `text` with this machine renamed: the room, and the user its files belong to (`ls -l` names them). @param {string} text */
 const renamed = (text) => roomed(text).replace(USER, 'you');
+/**
+ * A tool call's arguments as the agent was still writing them: a room's path cut short, which no
+ * renaming of the whole path finds, becomes the published one.
+ * @param {string} key @param {unknown} value
+ */
+const unwritten = (key, value) => {
+  if (UNREAD.has(key)) return undefined;
+  if (typeof value === 'string' && ROOM.startsWith(value) && !HOME.startsWith(value)) return HOME;
+  return value;
+};
 
 /**
  * An event as the demo publishes it: itself, less what it carries of this machine that no
@@ -60,6 +70,9 @@ const renamed = (text) => roomed(text).replace(USER, 'you');
  */
 function published(event) {
   if (['stderr', 'garbled', 'terminal'].includes(event.kind)) throw new Error(`the scene holds what a process printed outside omp's protocol (${JSON.stringify(event).slice(0, 200)}): record it again without that`);
+  // Cockpit's own maintenance warnings: which tool versions this machine has, and where the
+  // recorder's checkout is.
+  if (event.kind === 'hello') return { ...event, risks: [] };
   const frame = event.kind === 'frame' ? event.frame : null;
   if (frame?.type === 'response' && frame.command === 'get_state' && frame.data) {
     // omp's whole system prompt and every tool's description, this machine's own agents among them.
@@ -109,7 +122,7 @@ const events = stream.events
   .filter(({ event }) => event.kind !== 'workspaces')
   .map(({ at, event }) => ({ t: at - stream.openedAt, event: published(event) }));
 const cockpitAt = await cockpitRef();
-const written = () => JSON.stringify({ cockpit: cockpitAt, startedAt: stream.openedAt, events, answers }, (key, value) => (UNREAD.has(key) ? undefined : value));
+const written = () => JSON.stringify({ cockpit: cockpitAt, startedAt: stream.openedAt, events, answers }, unwritten);
 
 // A path of this machine outside the room would pass for the room's once its user is renamed.
 const outside = [written(), ...streams(events).map(whole)].map(roomed).join('\n');
